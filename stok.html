@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stok | Akıllı Depo</title>
+  <meta name="theme-color" content="#0d2a30">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230d2a30'/><rect x='4' y='16' width='11' height='11' rx='2.2' fill='%23f0b429'/><rect x='17' y='16' width='11' height='11' rx='2.2' fill='%2346bac5'/><rect x='10.5' y='4.5' width='11' height='9.5' rx='2.2' fill='%23fff'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+  <link rel="stylesheet" href="css/stil.css?v=14">
+  <script>try { var t = localStorage.getItem('tema'); if (t) document.documentElement.dataset.tema = t; } catch (e) {}</script>
+</head>
+<body>
+  <a class="icerige-gec" href="#icerik">İçeriğe geç</a>
+  <div class="kabuk">
+    <aside class="yan" id="yan"></aside>
+
+    <main class="icerik" id="icerik" tabindex="-1">
+      <header class="sayfa-bas">
+        <div>
+          <h1>Stok</h1>
+          <p>Depolardaki ürünler, miktarları ve stok durumları. Depo seçin, ürün arayın ya da duruma göre süzün.</p>
+        </div>
+        <div class="bas-arac">
+          <span class="guncelleme" id="guncelleme"></span>
+          <button class="dugme" id="yenile" type="button">Yenile</button>
+          <!-- SCRUM-36: Stok giriş / çıkış formu -->
+          <button class="dugme birincil" id="yeni-hareket" type="button">Giriş / çıkış kaydet</button>
+        </div>
+      </header>
+
+      <!-- Depo seçimi (SCRUM-29), arama ve indirme -->
+      <div class="arac-cubugu">
+        <div class="bolumlu" id="depolar" role="group" aria-label="Depo seçimi"></div>
+        <label class="arama">
+          <span class="gizli">Ürün, marka ya da tedarikçi ara</span>
+          <span id="arama-ikon"></span>
+          <input id="arama" type="search" placeholder="Ürün, marka ya da tedarikçi ara" autocomplete="off">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <button class="dugme itele" id="indir" type="button">Excel'e indir</button>
+      </div>
+
+      <!-- Durum süzgeci; dar ekranda sıralama kutusu -->
+      <div class="arac-cubugu">
+        <div class="cipler" id="cipler" role="group" aria-label="Duruma göre süz"></div>
+        <span class="sonuc" id="sonuc" aria-live="polite"></span>
+        <div class="etiketli kart-sirala">
+          <label for="kart-sirala">Sırala</label>
+          <span class="secim-kutu"><select id="kart-sirala"></select><span id="kart-sirala-ikon"></span></span>
+        </div>
+      </div>
+
+      <!-- Stok tablosu: v_depo_stok -->
+      <div id="liste"></div>
+      <p class="tablo-not">Çubuk miktarı gösterir, <i></i>çizgi ürünün kritik seviyesidir. <span class="genis-not">Sütun başlığına tıklayarak sıralayabilirsiniz.</span></p>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Birinci adres açılmazsa Supabase kütüphanesini ikinci adresten yükle -->
+  <script>window.supabase || document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>')</script>
+  <script src="js/ortak.js?v=14"></script>
+  <script src="js/stok.js?v=14"></script>
+</body>
+</html>

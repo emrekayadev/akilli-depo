@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Siparişler | Akıllı Depo</title>
+  <meta name="theme-color" content="#0d2a30">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230d2a30'/><rect x='4' y='16' width='11' height='11' rx='2.2' fill='%23f0b429'/><rect x='17' y='16' width='11' height='11' rx='2.2' fill='%2346bac5'/><rect x='10.5' y='4.5' width='11' height='9.5' rx='2.2' fill='%23fff'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+  <link rel="stylesheet" href="css/stil.css?v=14">
+  <script>try { var t = localStorage.getItem('tema'); if (t) document.documentElement.dataset.tema = t; } catch (e) {}</script>
+</head>
+<body>
+  <a class="icerige-gec" href="#icerik">İçeriğe geç</a>
+  <div class="kabuk">
+    <aside class="yan" id="yan"></aside>
+
+    <main class="icerik" id="icerik" tabindex="-1">
+      <header class="sayfa-bas">
+        <div>
+          <h1>Siparişler</h1>
+          <p>Tedarikçilere verilen siparişler. Ürünler depoya gelince <b>Teslim alındı</b>'ya basın; stok kendiliğinden artar.</p>
+        </div>
+        <div class="bas-arac">
+          <span class="guncelleme" id="guncelleme"></span>
+          <button class="dugme" id="yenile" type="button">Yenile</button>
+          <!-- SCRUM-44: Sipariş formu -->
+          <button class="dugme birincil" id="yeni-siparis" type="button">Yeni sipariş</button>
+        </div>
+      </header>
+
+      <!-- Özet: v_siparisler -->
+      <section class="olcumler uc" id="olcumler" aria-label="Özet"></section>
+
+      <div class="arac-cubugu">
+        <div class="cipler" id="cipler" role="group" aria-label="Sipariş durumu"></div>
+        <span class="sonuc itele" id="sonuc" aria-live="polite"></span>
+      </div>
+
+      <!-- Sipariş kartları: v_siparisler. "Teslim alındı" düğmesi: SCRUM-45 -->
+      <div id="liste"></div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Birinci adres açılmazsa Supabase kütüphanesini ikinci adresten yükle -->
+  <script>window.supabase || document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>')</script>
+  <script src="js/ortak.js?v=14"></script>
+  <script src="js/siparisler.js?v=14"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Genel bakış | Akıllı Depo</title>
+  <meta name="theme-color" content="#0d2a30">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230d2a30'/><rect x='4' y='16' width='11' height='11' rx='2.2' fill='%23f0b429'/><rect x='17' y='16' width='11' height='11' rx='2.2' fill='%2346bac5'/><rect x='10.5' y='4.5' width='11' height='9.5' rx='2.2' fill='%23fff'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+  <link rel="stylesheet" href="css/stil.css?v=14">
+  <script>try { var t = localStorage.getItem('tema'); if (t) document.documentElement.dataset.tema = t; } catch (e) {}</script>
+</head>
+<body>
+  <a class="icerige-gec" href="#icerik">İçeriğe geç</a>
+  <div class="kabuk">
+    <aside class="yan" id="yan"></aside>
+
+    <main class="icerik" id="icerik" tabindex="-1">
+      <header class="sayfa-bas">
+        <div>
+          <h1>Genel bakış</h1>
+          <p>İki depodaki stoğun şu anki durumu. Bir ürünün ayrıntısını görmek için adına ya da raftaki kutusuna tıklayın.</p>
+        </div>
+        <div class="bas-arac">
+          <span class="guncelleme" id="guncelleme"></span>
+          <button class="dugme" id="yenile" type="button">Yenile</button>
+        </div>
+      </header>
+
+      <!-- Özet şeridi: v_depo_stok, v_kritik_urunler, v_hareket_gecmisi -->
+      <section class="olcumler" id="olcumler" aria-label="Özet"></section>
+
+      <div class="izgara">
+        <!-- Raf haritası: v_depo_stok -->
+        <section class="panel">
+          <div class="panel-bas">
+            <div>
+              <h2>Raf haritası</h2>
+              <p>Her kutu bir ürünün o depodaki stoğu. Alt kenarın rengi stok durumunu gösterir.</p>
+            </div>
+            <ul class="lejant" id="lejant" aria-label="Renklerin anlamı"></ul>
+          </div>
+          <div id="raf-haritasi"></div>
+        </section>
+
+        <div class="yan-sutun">
+          <!-- Kritik ürün uyarı kutusu: v_kritik_urunler (SCRUM-33) -->
+          <section class="panel kritik-panel">
+            <div class="panel-bas">
+              <div>
+                <h2><span class="uyari-isareti" id="uyari-isareti"></span><span id="kritik-baslik">Kritik seviyedeki ürünler</span></h2>
+                <p>Stoğu kritik seviyenin altına düşen ürünler ve sipariş için aranacak kişi. En çok eksiği olan en üstte.</p>
+              </div>
+            </div>
+            <div id="kritik"></div>
+          </section>
+
+          <!-- Son hareketler: v_hareket_gecmisi -->
+          <section class="panel son-panel">
+            <div class="panel-bas">
+              <div><h2>Son hareketler</h2></div>
+              <a class="kucuk-link" href="hareketler.html">Bütün hareketler</a>
+            </div>
+            <div id="son-hareketler"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Birinci adres açılmazsa Supabase kütüphanesini ikinci adresten yükle -->
+  <script>window.supabase || document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>')</script>
+  <script src="js/ortak.js?v=14"></script>
+  <script src="js/anasayfa.js?v=14"></script>
+</body>
+</html>
