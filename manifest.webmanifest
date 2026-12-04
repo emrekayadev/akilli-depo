@@ -1,0 +1,15 @@
+{
+  "name": "Akıllı Depo",
+  "short_name": "Akıllı Depo",
+  "description": "İki depolu stok, sipariş ve tedarikçi takibi",
+  "lang": "tr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d2a30",
+  "theme_color": "#0d2a30",
+  "icons": [
+    { "src": "ikon/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "ikon/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

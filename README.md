@@ -32,9 +32,28 @@ Formlar tablolara **yazar**: `stok_hareketi` (giriş / çıkış), `urunler` (ü
 
 Her sayfada bir ürün adına tıklanınca sağdan **ürün paneli** açılır: fotoğraf, açıklama, fiyat, depolardaki stok, tedarikçinin iletişim bilgileri, hareket geçmişi. Panelde **Giriş / çıkış kaydet** ve **Ürünü düzenle** düğmeleri var.
 
+## Giriş ekranı
+
+Site giriş yapmadan açılmaz: girişsiz ziyaretçi her sayfada önce **giriş ekranını** görür. Giriş yapınca istediği sayfa açılır, **Çıkış yap** deyince giriş ekranına döner. Hesaplar Supabase Authentication'da açılır (SCRUM-41): yönetici iki depoyu da yönetir, depo görevlisi sadece kendi deposuyla çalışır.
+
+- Girişsiz açmak gerekirse `js/ortak.js` içinde `GIRIS_ZORUNLU` değerini `false` yapmak yeterli.
+- Bu ekran sadece sitenin görünümünü kapatır. Verinin girişsiz okunamaması için veritabanındaki girişsiz okuma izinlerinin (anon politikaları, SCRUM-57) de kaldırılması gerekir; bu Supabase tarafında yapılır.
+
+## Canlı güncelleme
+
+Bir ekranda kayıt yapılınca (giriş / çıkış, ürün, sipariş) açık olan diğer ekranlar kendiliğinden yenilenir ve "Başka bir ekranda … kaydedildi" bildirimi çıkar. Supabase Realtime'ın **broadcast** kanalı kullanılır: veritabanında ayar ya da tablo değişikliği gerekmez. Kanaldan sadece kaydın türü gider; her ekran veriyi yine View'lardan okur. Canlı güncelleme açıkken yan menüdeki yeşil nokta yavaşça atar. Sekme 2 dakikadan uzun arkada kaldıysa öne gelince veriler de tazelenir.
+
+## Raf etiketi
+
+Ürünler sayfasındaki **Etiket yazdır** düğmesi, listede o an görünen ürünler (kategori ve aramaya göre) için A4'e barkodlu raf etiketi basar: 3 sütun, 8 satır, kesme çizgili. Barkod, ürünün `barkod` alanından **Code 128** olarak çizilir (kütüphane kullanılmadan, `js/ortak.js`). Her üründen kaç etiket basılacağı ve fiyatın yazılıp yazılmayacağı seçilir.
+
+## Telefona ekleme
+
+Site linkten açılınca telefonda **Ana ekrana ekle** ile uygulama gibi eklenebilir (`manifest.webmanifest`, `ikon/`).
+
 ## Formlar ve giriş
 
-Kayıt yapmak için giriş gerekir (yan menünün altında **Giriş yap**). Formdaki bir düğmeye giriş yapmadan basılırsa önce giriş penceresi açılır. Hesaplar Supabase Authentication'da açılır (SCRUM-41).
+Kayıt yapmak için giriş gerekir. Hesaplar Supabase Authentication'da açılır (SCRUM-41).
 
 | Form | Tablo | Kim yapabilir (RLS) | Jira |
 | --- | --- | --- | --- |
@@ -48,7 +67,7 @@ Kayıt yapmak için giriş gerekir (yan menünün altında **Giriş yap**). Form
 - Ürün formu veritabanındaki CHECK kurallarını önceden kontrol eder (kategori listesi, fiyat ≥ 0, kritik stok ≥ 0, barkod 8–13 rakam, barkod tekrar etmez). Veritabanı yine de reddederse hata ilgili alanın altında görünür.
 - RLS izin vermezse UPDATE / DELETE hata vermez ama hiçbir satırı değiştirmez; site bunu "yönetici yetkisi gerekiyor" olarak gösterir.
 - Yan menüde giriş yapan kişinin adı, rolü ve deposu görünür (`v_ben`). Görevliye ürün düğmeleri ve Yönetici paneli görünmez.
-- Giriş yapmayan ziyaretçi şimdilik bütün depoları okuyabilir (anon okuma politikaları, SCRUM-57). Yönetici paneli ise girişsiz açılmaz.
+- Site girişsiz açılmaz (giriş ekranı). Veritabanındaki girişsiz okuma izinleri (anon okuma politikaları, SCRUM-57) kaldırılana kadar veri Supabase'den girişsiz de okunabilir.
 
 - Sipariş formu önce `siparis` satırını açar, sonra ürün satırlarını ekler. Ürün satırları eklenemezse sipariş açıkta kalmasın diye "İptal" yapılır (silme yetkisi yok, sipariş silinmez).
 
@@ -72,7 +91,8 @@ Arama, durum süzgeci ve tablo sıralaması gelen veri üzerinde sayfada yapıl�
 ## Ortak dosyalar (SCRUM-60)
 
 - `css/stil.css`: bütün sayfaların görünümü (renkler, açık/koyu tema, menü, tablo, düğmeler, durum etiketleri, form penceresi)
-- `js/ortak.js`: Supabase bağlantısı, yan menü, tema, giriş, ürün paneli, formlar ve yardımcı fonksiyonlar
+- `js/ortak.js`: Supabase bağlantısı, yan menü, tema, giriş ekranı, canlı güncelleme, hızlı arama, ürün paneli, formlar, raf etiketi ve yardımcı fonksiyonlar
+- `manifest.webmanifest`, `ikon/`: telefona uygulama gibi ekleme
 
 Menüye yeni sayfa eklemek için `js/ortak.js` içindeki `SAYFALAR` listesine bir satır eklemek yeterli.
 

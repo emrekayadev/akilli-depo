@@ -6,10 +6,12 @@
   <title>Ürünler | Akıllı Depo</title>
   <meta name="theme-color" content="#0d2a30">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230d2a30'/><rect x='4' y='16' width='11' height='11' rx='2.2' fill='%23f0b429'/><rect x='17' y='16' width='11' height='11' rx='2.2' fill='%2346bac5'/><rect x='10.5' y='4.5' width='11' height='9.5' rx='2.2' fill='%23fff'/></svg>">
+  <link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Akıllı Depo">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
-  <link rel="stylesheet" href="css/stil.css?v=14">
+  <link rel="stylesheet" href="css/stil.css?v=15">
   <script>try { var t = localStorage.getItem('tema'); if (t) document.documentElement.dataset.tema = t; } catch (e) {}</script>
 </head>
 <body>
@@ -26,6 +28,7 @@
         <div class="bas-arac">
           <span class="guncelleme" id="guncelleme"></span>
           <button class="dugme" id="yenile" type="button">Yenile</button>
+          <button class="dugme" id="etiket" type="button">Etiket yazdır</button>
           <!-- SCRUM-38: Ürün ekleme formu -->
           <button class="dugme birincil" id="yeni-urun" type="button">Yeni ürün</button>
         </div>
@@ -68,7 +71,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Birinci adres açılmazsa Supabase kütüphanesini ikinci adresten yükle -->
   <script>window.supabase || document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>')</script>
-  <script src="js/ortak.js?v=14"></script>
-  <script src="js/urunler.js?v=14"></script>
+  <script src="js/ortak.js?v=15"></script>
+  <script src="js/urunler.js?v=15"></script>
 </body>
 </html>

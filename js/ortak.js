@@ -95,6 +95,10 @@ const KUTUPHANE_YOK = {
     return Promise.resolve({ data: null, error: { message: 'Supabase kütüphanesi yüklenemedi' } }).then(tamam, hata);
   },
 };
+// Site sadece giriş yapan kişiye açılır (giriş ekranı). Girişsiz açmak için false yapın.
+// Not: veritabanındaki girişsiz okuma izinleri (anon politikaları) ayrıca Supabase'den kaldırılmalı.
+const GIRIS_ZORUNLU = window.GIRIS_ZORUNLU !== false;
+
 const db = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
   : { from: function () { return KUTUPHANE_YOK; }, auth: null };
@@ -181,6 +185,61 @@ function veriDegisti() {
   tedarikciSozu = null;
   document.dispatchEvent(new Event('veri-degisti'));
 }
+
+// Bir kayıt başarıyla yazılınca: bildirim, sayfayı yenile, açık olan diğer ekranlara haber ver
+// tur: 'hareket' | 'urun' | 'siparis'
+function kayitYapildi(mesaj, tur) {
+  bildir(mesaj);
+  veriDegisti();
+  canliYay(tur);
+}
+
+// ---------- Canlı güncelleme ----------
+// Bir ekranda kayıt yapılınca açık olan diğer ekranlar da kendiliğinden yenilenir.
+// Supabase Realtime "broadcast" kanalı kullanılır: veritabanında ayar ya da tablo değişikliği gerektirmez.
+// Kanaldan sadece kaydın türü gider (ürün adı, miktar, kişi gitmez); her ekran veriyi yine View'lardan okur.
+const EKRAN_KIMLIGI = Math.random().toString(36).slice(2);
+const CANLI_MESAJ = {
+  hareket: 'Başka bir ekranda stok hareketi kaydedildi',
+  urun: 'Başka bir ekranda ürün bilgisi değişti',
+  siparis: 'Başka bir ekranda sipariş kaydedildi',
+};
+let canliKanal = null;
+
+function canliBaglan() {
+  if (canliKanal || typeof db.channel !== 'function') return;
+  try {
+    canliKanal = db.channel('akilli-depo-canli', { config: { broadcast: { self: false } } });
+    canliKanal
+      .on('broadcast', { event: 'kayit' }, function (m) {
+        const p = (m && m.payload) || {};
+        if (p.ekran === EKRAN_KIMLIGI) return;
+        bildir((CANLI_MESAJ[p.tur] || 'Başka bir ekranda veriler değişti') + ', sayfa güncellendi.');
+        veriDegisti();
+      })
+      .subscribe(function (durum) {
+        const p = document.getElementById('baglanti');
+        if (!p) return;
+        const acik = durum === 'SUBSCRIBED';
+        p.classList.toggle('canli', acik);
+        p.title = acik ? 'Canlı güncelleme açık: başka ekranda yapılan kayıtlar burada kendiliğinden görünür.' : '';
+      });
+  } catch (e) { canliKanal = null; }
+}
+
+function canliYay(tur) {
+  if (!canliKanal) return;
+  try { canliKanal.send({ type: 'broadcast', event: 'kayit', payload: { tur: tur, ekran: EKRAN_KIMLIGI } }); } catch (e) { /* yayın gitmezse sayfa yine çalışır */ }
+}
+
+// Sekme uzun süre arkada kaldıysa öne gelince veriler tazelenir
+let sonYukleme = Date.now();
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible' && Date.now() - sonYukleme > 2 * 60 * 1000) {
+    sonYukleme = Date.now();
+    veriDegisti();
+  }
+});
 
 // 02120000001 -> 0212 000 00 01
 function telefonYaz(tel) {
@@ -270,10 +329,21 @@ function iskeletiKur() {
     });
   }
 
+  // Site internetten açılınca (GitHub Pages) telefona uygulama gibi eklenebilir.
+  // Dosyadan (file://) açılınca tarayıcı manifest dosyasını okuyamaz, o yüzden eklenmez.
+  if (/^https?:$/.test(location.protocol) && !document.querySelector('link[rel="manifest"]')) {
+    const m = document.createElement('link');
+    m.rel = 'manifest';
+    m.href = 'manifest.webmanifest';
+    document.head.appendChild(m);
+  }
+
   panelHazirla();
   ipucuHazirla();
   hizliAramaHazirla();
+  girisKapisi();
   oturumuGetir();
+  canliBaglan();
 }
 
 function aktifTema() {
@@ -307,6 +377,7 @@ function baglantiDurumu(basarili) {
 }
 
 function guncellemeYaz() {
+  sonYukleme = Date.now();
   const el = document.getElementById('guncelleme');
   if (el) el.textContent = 'Son güncelleme ' + saatYaz(new Date());
 }
@@ -672,6 +743,131 @@ function hizliAramaAc() {
   }, function () { yuklendi = true; });
 }
 
+// ---------- Raf etiketi (Code 128 barkod) ----------
+// Her desen: bar, boşluk, bar, boşluk, bar, boşluk genişlikleri (modül). 0-102 veri, 103-105 başlangıç (A, B, C), 106 bitiş.
+const KOD128 = ('212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 ' +
+  '123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 ' +
+  '131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 ' +
+  '213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 ' +
+  '112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 ' +
+  '421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112').split(' ');
+
+// Çift sayıda rakamdan oluşan barkod C kümesiyle (iki rakam tek sembol), diğerleri B kümesiyle yazılır
+function kod128Degerleri(metin) {
+  const s = String(metin);
+  let d;
+  if (/^\d+$/.test(s) && s.length >= 4 && s.length % 2 === 0) {
+    d = [105];
+    for (let i = 0; i < s.length; i += 2) d.push(Number(s.slice(i, i + 2)));
+  } else {
+    d = [104];
+    for (const h of s) {
+      const c = h.charCodeAt(0);
+      if (c < 32 || c > 126) return null;
+      d.push(c - 32);
+    }
+  }
+  let toplam = d[0];
+  for (let i = 1; i < d.length; i++) toplam += d[i] * i;
+  d.push(toplam % 103, 106);
+  return d;
+}
+
+function barkodSvg(metin) {
+  const d = kod128Degerleri(metin);
+  if (!d) return '';
+  let x = 10;   // soldan ve sağdan 10 modül boşluk (okuyucu için)
+  let yol = '';
+  d.forEach(function (v) {
+    KOD128[v].split('').forEach(function (g, i) {
+      const w = Number(g);
+      if (i % 2 === 0) yol += 'M' + x + ' 0h' + w + 'v40h-' + w + 'z';
+      x += w;
+    });
+  });
+  return '<svg class="barkod" viewBox="0 0 ' + (x + 10) + ' 40" preserveAspectRatio="none" shape-rendering="crispEdges" role="img" aria-label="Barkod ' + kacir(metin) + '">' +
+    '<path d="' + yol + '" fill="currentColor"/></svg>';
+}
+
+function etiketHtml(u, fiyatli) {
+  return '<div class="etiket">' +
+    '<span class="et-marka">' + kacir(u.urun_marka || '') + '</span>' +
+    '<strong class="et-ad">' + kacir(u.urun_adi) + '</strong>' +
+    (u.barkod ? '<span class="et-barkod">' + barkodSvg(u.barkod) + '</span><span class="et-kod">' + kacir(u.barkod) + '</span>' : '<span class="et-kod yok">Barkod yok</span>') +
+    '<span class="et-alt"><span>' + kacir(u.kategori || '') + '</span>' +
+      (fiyatli && u.fiyat != null ? '<b>' + fiyatYaz(u.fiyat) + '</b>' : '') + '</span>' +
+  '</div>';
+}
+
+// Etiketleri yazdırma görünümüne koyar, yazdırma penceresi kapanınca kaldırır (css: html.etiket-modu)
+function etiketleriYazdir(urunler, ayar) {
+  const eski = document.getElementById('etiket-sayfasi');
+  if (eski) eski.remove();
+  const kutu = document.createElement('div');
+  kutu.id = 'etiket-sayfasi';
+  kutu.className = 'etiket-sayfasi';
+  let html = '';
+  urunler.forEach(function (u) { for (let i = 0; i < ayar.adet; i++) html += etiketHtml(u, ayar.fiyat); });
+  kutu.innerHTML = html;
+  document.body.appendChild(kutu);
+  const kok = document.documentElement;
+  kok.classList.add('etiket-modu');
+  function temizle() {
+    kok.classList.remove('etiket-modu');
+    kutu.remove();
+    window.removeEventListener('afterprint', temizle);
+  }
+  window.addEventListener('afterprint', temizle);
+  setTimeout(function () { window.print(); }, 60);
+}
+
+// Raf etiketi penceresi: kaç etiket, fiyat yazılsın mı, ilk etiketin önizlemesi
+function etiketPenceresiniAc(urunler, aciklama) {
+  if (!urunler.length) { bildir('Etiket için önce listede en az bir ürün olmalı.', 'hata'); return; }
+  const d = pencereAc({
+    ust: 'Raf etiketi',
+    baslik: 'Etiket yazdır',
+    govde:
+      '<form class="form" novalidate>' +
+        '<p class="form-aciklama">' + kacir(aciklama) + ' A4 kağıda 3 sütun, 8 satır (sayfada 24 etiket) basılır; kesme çizgileri görünür.</p>' +
+        '<div class="etiket-onizleme" aria-label="İlk etiketin önizlemesi">' + etiketHtml(urunler[0], true) + '</div>' +
+        '<div class="form-izgara">' +
+          alan({ ad: 'adet', etiket: 'Her üründen kaç etiket', tur: 'number', zorunlu: true, deger: 1, ek: ' min="1" max="24" step="1" inputmode="numeric"' }) +
+          '<div class="alan"><span class="alan-etiket">Fiyat</span>' +
+            '<label class="onay"><input type="checkbox" name="fiyat" checked><span>Etikette fiyat yazsın</span></label></div>' +
+        '</div>' +
+        '<p class="etiket-sayisi" aria-live="polite"></p>' +
+        formAlti('Yazdır') +
+      '</form>',
+  });
+  const form = d.querySelector('form');
+  const onizleme = form.querySelector('.etiket-onizleme');
+  function guncelle() {
+    const adet = parseInt(form.elements.adet.value, 10);
+    const toplam = adet > 0 ? adet * urunler.length : 0;
+    form.querySelector('.etiket-sayisi').textContent = toplam
+      ? 'Toplam ' + sayi(toplam) + ' etiket, ' + sayi(Math.ceil(toplam / 24)) + ' sayfa.'
+      : '';
+    onizleme.innerHTML = etiketHtml(urunler[0], form.elements.fiyat.checked);
+  }
+  form.addEventListener('input', guncelle);
+  form.addEventListener('change', guncelle);
+  guncelle();
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    hatalariTemizle(form);
+    const adet = Number(form.elements.adet.value);
+    if (!Number.isInteger(adet) || adet < 1 || adet > 24) {
+      alanHatasi(form, 'adet', '1 ile 24 arasında bir tam sayı yaz.');
+      ilkHataliyaOdaklan(form);
+      return;
+    }
+    const fiyat = form.elements.fiyat.checked;
+    d.close();
+    etiketleriYazdir(urunler, { adet: adet, fiyat: fiyat });
+  });
+}
+
 let panelOncekiOdak = null;
 
 function panelHazirla() {
@@ -878,6 +1074,7 @@ function hesapAlaniniCiz() {
 
 async function cikisYap() {
   if (db.auth) { try { await db.auth.signOut(); } catch (e) { /* yine de çıkış sayılır */ } }
+  if (GIRIS_ZORUNLU) { location.reload(); return; }
   await oturumuGetir(true);
   bildir('Çıkış yapıldı');
   veriDegisti();
@@ -903,32 +1100,98 @@ function girisIste(neden) {
     const form = d.querySelector('form');
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
-      hatalariTemizle(form);
-      const eposta = form.elements.eposta.value.trim();
-      const sifre = form.elements.sifre.value;
-      let gecerli = true;
-      if (!/^\S+@\S+\.\S+$/.test(eposta)) gecerli = alanHatasi(form, 'eposta', 'Geçerli bir e-posta adresi yaz.');
-      if (!sifre) gecerli = alanHatasi(form, 'sifre', 'Şifreni yaz.');
-      if (!gecerli) { ilkHataliyaOdaklan(form); return; }
-
-      gonderiliyor(form, true, 'Giriş yapılıyor');
-      let sonuc;
-      try { sonuc = await db.auth.signInWithPassword({ email: eposta, password: sifre }); }
-      catch (hata) { sonuc = { error: hata }; }
-      if (sonuc.error) {
-        gonderiliyor(form, false);
-        const m = String(sonuc.error.message || '');
-        formHatasi(form, /invalid login/i.test(m) ? 'E-posta ya da şifre yanlış.'
-          : /not confirmed/i.test(m) ? 'Bu hesap henüz onaylanmamış. Supabase Authentication\'da hesabın onaylanması gerekiyor.'
-          : hataMetni(sonuc.error));
-        return;
-      }
-      await oturumuGetir(true);
-      bildir('Giriş yapıldı: ' + ((OTURUM.ben && OTURUM.ben.ad_soyad) || eposta));
+      if (!(await girisFormunuGonder(form))) return;
+      bildir('Giriş yapıldı: ' + ((OTURUM.ben && OTURUM.ben.ad_soyad) || form.elements.eposta.value.trim()));
       d.close();
       veriDegisti();
     });
   });
+}
+
+// Giriş penceresi ve giriş ekranı aynı kontrolleri kullanır. Başarılıysa true döner.
+async function girisFormunuGonder(form) {
+  hatalariTemizle(form);
+  const eposta = form.elements.eposta.value.trim();
+  const sifre = form.elements.sifre.value;
+  let gecerli = true;
+  if (!/^\S+@\S+\.\S+$/.test(eposta)) gecerli = alanHatasi(form, 'eposta', 'Geçerli bir e-posta adresi yaz.');
+  if (!sifre) gecerli = alanHatasi(form, 'sifre', 'Şifreni yaz.');
+  if (!gecerli) { ilkHataliyaOdaklan(form); return false; }
+
+  gonderiliyor(form, true, 'Giriş yapılıyor');
+  let sonuc;
+  try { sonuc = await db.auth.signInWithPassword({ email: eposta, password: sifre }); }
+  catch (hata) { sonuc = { error: hata }; }
+  if (sonuc.error) {
+    gonderiliyor(form, false);
+    const m = String(sonuc.error.message || '');
+    formHatasi(form, /invalid login/i.test(m) ? 'E-posta ya da şifre yanlış.'
+      : /not confirmed/i.test(m) ? 'Bu hesap henüz onaylanmamış. Supabase Authentication\'da hesabın onaylanması gerekiyor.'
+      : /rate limit|too many/i.test(m) ? 'Çok fazla deneme yapıldı. Birkaç dakika bekleyip tekrar dene.'
+      : hataMetni(sonuc.error));
+    return false;
+  }
+  await oturumuGetir(true);
+  return true;
+}
+
+// ---------- Giriş ekranı ----------
+// GIRIS_ZORUNLU açıkken girişsiz ziyaretçi sayfa yerine bunu görür.
+function girisKapisi() {
+  if (!GIRIS_ZORUNLU || !db.auth) return;
+  const kok = document.documentElement;
+  kok.classList.add('giris-bekleniyor');
+  db.auth.getSession().then(function (r) {
+    if (r && r.data && r.data.session) kok.classList.remove('giris-bekleniyor');
+    else girisEkraniGoster();
+  }, function () { girisEkraniGoster(); });
+}
+
+function girisEkraniGoster() {
+  if (document.getElementById('giris-ekrani')) return;
+  const kok = document.documentElement;
+  kok.classList.add('giris-bekleniyor');
+  const sayfa = SAYFALAR.find(s => s.adres === (location.pathname.split('/').pop() || 'index.html'));
+  const ekran = document.createElement('div');
+  ekran.className = 'giris-ekrani';
+  ekran.id = 'giris-ekrani';
+  // Raf çizimi: logodaki kutular gibi, farklı boy ve renkte kutular
+  const kutular = [
+    [2, 'sari'], [3, 'acik'], [1, 'mavi'], [2, 'beyaz'],
+    [1, 'beyaz'], [2, 'mavi'], [3, 'sari'], [1, 'acik'],
+    [3, 'mavi'], [1, 'sari'], [2, 'acik'], [2, 'beyaz'],
+  ].map(k => '<i class="k' + k[0] + ' ' + k[1] + '"></i>');
+  const raf = [0, 4, 8].map(i => '<div class="ge-raf-kat">' + kutular.slice(i, i + 4).join('') + '</div>').join('');
+  ekran.innerHTML =
+    '<section class="ge-sol" aria-hidden="true">' +
+      '<span class="marka">' + LOGO + '<span>Akıllı Depo</span></span>' +
+      '<div class="ge-raf">' + raf + '</div>' +
+      '<p class="ge-slogan">İki depo, tek ekran.<br>Stok, sipariş ve tedarikçiler bir arada.</p>' +
+    '</section>' +
+    '<main class="ge-sag">' +
+      '<form class="form ge-form" novalidate>' +
+        '<h1>Giriş yap</h1>' +
+        '<p class="form-aciklama">' + (sayfa && sayfa.adres !== 'index.html' ? kacir(sayfa.ad) + ' sayfasını görmek için' : 'Devam etmek için') +
+          ' yönetici ya da depo görevlisi hesabınla giriş yap.</p>' +
+        alan({ ad: 'eposta', etiket: 'E-posta', tur: 'email', zorunlu: true, ek: ' autocomplete="username" inputmode="email" autofocus' }) +
+        alan({ ad: 'sifre', etiket: 'Şifre', tur: 'password', zorunlu: true, ek: ' autocomplete="current-password"' }) +
+        '<p class="form-hata" role="alert" hidden></p>' +
+        '<button class="dugme birincil ge-gonder" type="submit">' + ikon('kilit') + '<span>Giriş yap</span></button>' +
+        '<p class="ge-not">Hesaplar Supabase Authentication\'da açılır. Yönetici iki depoyu da yönetir; depo görevlisi sadece kendi deposuyla çalışır.</p>' +
+      '</form>' +
+    '</main>';
+  document.body.appendChild(ekran);
+  const form = ekran.querySelector('form');
+  form.addEventListener('input', function (e) {
+    const g = e.target.closest('input');
+    if (g) { g.removeAttribute('aria-invalid'); const h = form.querySelector('#' + g.id + '-hata'); if (h) h.textContent = ''; }
+  });
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (await girisFormunuGonder(form)) location.reload();
+  });
+  const ilk = form.querySelector('#f-eposta');
+  if (ilk) ilk.focus();
 }
 
 // Kayıt yapmadan önce giriş kontrolü
@@ -1240,8 +1503,7 @@ async function hareketFormunuAc(on) {
     }
 
     d.close();
-    bildir((tip === 'giriş' ? 'Giriş' : 'Çıkış') + ' kaydedildi: ' + sayi(miktar) + ' adet ' + markaliAd(u.urun_adi) + ', ' + x.depo_adi);
-    veriDegisti();
+    kayitYapildi((tip === 'giriş' ? 'Giriş' : 'Çıkış') + ' kaydedildi: ' + sayi(miktar) + ' adet ' + markaliAd(u.urun_adi) + ', ' + x.depo_adi, 'hareket');
     const c = document.getElementById('cekmece');
     if (c.classList.contains('acik') && c.dataset.acikUrun) urunPaneliniAc(c.dataset.acikUrun);
   });
@@ -1367,8 +1629,7 @@ async function urunFormunuAc(u) {
     }
 
     d.close();
-    bildir(u ? 'Ürün güncellendi: ' + (veri.urun_marka ? veri.urun_marka + ' ' : '') + ad : 'Ürün eklendi: ' + (veri.urun_marka ? veri.urun_marka + ' ' : '') + ad);
-    veriDegisti();
+    kayitYapildi(u ? 'Ürün güncellendi: ' + (veri.urun_marka ? veri.urun_marka + ' ' : '') + ad : 'Ürün eklendi: ' + (veri.urun_marka ? veri.urun_marka + ' ' : '') + ad, 'urun');
     const c = document.getElementById('cekmece');
     if (c.classList.contains('acik') && c.dataset.acikUrun) urunPaneliniAc(u && c.dataset.acikUrun === u.urun_adi ? ad : c.dataset.acikUrun);
   });
@@ -1416,10 +1677,9 @@ async function urunSilmeyiSor(u) {
       return;
     }
     d.close();
-    bildir('Ürün silindi: ' + markaliAd(u.urun_adi));
     const c = document.getElementById('cekmece');
     if (c.classList.contains('acik') && c.dataset.acikUrun === u.urun_adi) paneliKapat();
-    veriDegisti();
+    kayitYapildi('Ürün silindi: ' + markaliAd(u.urun_adi), 'urun');
   });
 }
 
@@ -1644,7 +1904,6 @@ async function siparisFormunuAc(on) {
     const firmaAdi = (firmalar.find(f => f.tedarikci_id === tedarikciId) || {}).firma_adi || '';
     const tutar = kalemler.reduce((t, k) => t + k.miktar * k.birim_fiyat, 0);
     d.close();
-    bildir('Sipariş açıldı (#' + siparisId + '): ' + firmaAdi + ', ' + depo.depo_adi + ', ' + kalemler.length + ' ürün, ' + fiyatYaz(tutar));
-    veriDegisti();
+    kayitYapildi('Sipariş açıldı (#' + siparisId + '): ' + firmaAdi + ', ' + depo.depo_adi + ', ' + kalemler.length + ' ürün, ' + fiyatYaz(tutar), 'siparis');
   });
 }

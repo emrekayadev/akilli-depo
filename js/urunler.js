@@ -20,6 +20,15 @@ document.addEventListener('veri-degisti', yukle);
 
 document.getElementById('yeni-urun').addEventListener('click', function () { urunFormunuAc(); });
 
+// Raf etiketi: listede o an görünen ürünler için (kategori ve aramaya göre)
+document.getElementById('etiket').innerHTML = ikon('yazdir') + '<span>Etiket yazdır</span>';
+document.getElementById('etiket').addEventListener('click', function () {
+  const urunler = gorunenUrunler();
+  const kat = ekran.kategori !== 'hepsi' ? ekran.kategori + ' kategorisindeki ' : '';
+  const ara = ekran.arama ? '"' + ekran.arama + '" aramasına uyan ' : '';
+  etiketPenceresiniAc(urunler, (kat || ara ? 'Listede görünen ' + kat + ara : 'Listedeki ') + sayi(urunler.length) + ' ürün için raf etiketi.');
+});
+
 document.getElementById('arama').addEventListener('input', function () {
   ekran.arama = this.value.trim();
   ciz();

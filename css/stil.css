@@ -2006,6 +2006,111 @@ table .urun-hucre .metin { flex: none; }
 /* Raf haritasında tükenen ürün kutusu: soluk yazılar kırmızı zeminde de okunsun */
 .goz.yok .marka-yazi, .goz.yok .adet small { color: var(--ikincil); }
 
+/* ---------- Giriş ekranı (giriş yapmadan site açılmaz) ---------- */
+html.giris-bekleniyor .kabuk,
+html.giris-bekleniyor .icerige-gec { visibility: hidden; }
+html.giris-bekleniyor body { overflow: hidden; }
+
+.giris-ekrani {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: minmax(320px, 5fr) 7fr;
+  overflow-y: auto;
+  background: var(--zemin);
+}
+
+.ge-sol {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 36px 44px 44px;
+  border-right: 1px solid var(--cizgi);
+  background: var(--yan);
+  color: #ffffff;
+}
+
+.ge-sol .marka { padding: 0; }
+
+/* Raf: logodaki kutular gibi, dört sütunlu bir raf */
+.ge-raf { display: grid; gap: 14px; width: min(360px, 100%); }
+.ge-raf-kat {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: end;
+  gap: 12px;
+  height: 84px;
+  padding: 0 10px;
+  border-bottom: 5px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0 0 3px 3px;
+}
+.ge-raf i { display: block; border-radius: 7px; }
+.ge-raf .k1 { height: 34px; }
+.ge-raf .k2 { height: 52px; }
+.ge-raf .k3 { height: 70px; }
+.ge-raf .sari { background: #f0b429; }
+.ge-raf .mavi { background: #46bac5; }
+.ge-raf .beyaz { background: #ffffff; }
+.ge-raf .acik { background: rgba(255, 255, 255, 0.18); }
+
+.ge-slogan { margin: 0; color: #cfe0e1; font-size: 22px; font-weight: 600; line-height: 1.35; font-stretch: 108%; }
+
+.ge-sag { display: grid; place-items: center; padding: 40px 24px; }
+.ge-form { width: min(400px, 100%); }
+.ge-form h1 { margin: 0 0 6px; font-size: 40px; font-weight: 800; letter-spacing: -0.02em; font-stretch: 112%; }
+.ge-form .form-aciklama { margin: 0 0 26px; }
+.ge-form .form-hata:not([hidden]) { margin-top: 16px; }
+.ge-gonder { width: 100%; min-height: 48px; margin-top: 22px; font-size: 16px; }
+.ge-not { margin: 22px 0 0; padding-top: 18px; border-top: 1px solid var(--cizgi); color: var(--ikincil); font-size: 13.5px; line-height: 1.5; }
+
+@media (max-width: 900px) {
+  .giris-ekrani { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .ge-sol { flex-direction: row; align-items: center; padding: 14px 18px; }
+  .ge-raf, .ge-slogan { display: none; }
+  .ge-sag { place-items: start center; padding: 36px 20px; }
+  .ge-form h1 { font-size: 34px; }
+}
+
+/* Canlı güncelleme açıkken yan menüdeki nokta yavaşça atar */
+.baglanti.canli .nokta { animation: canli-nabiz 2.4s ease-out infinite; }
+@keyframes canli-nabiz {
+  0% { box-shadow: 0 0 0 0 rgba(61, 187, 110, 0.55); }
+  70% { box-shadow: 0 0 0 7px rgba(61, 187, 110, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(61, 187, 110, 0); }
+}
+
+/* ---------- Raf etiketi ---------- */
+.alan > .alan-etiket { font-size: 14px; font-weight: 650; }
+.onay { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; cursor: pointer; }
+.onay input { width: 18px; height: 18px; margin: 0; accent-color: var(--marka); }
+.etiket-sayisi { margin: 0; color: var(--ikincil); font-size: 14px; }
+.etiket-sayisi:empty { display: none; }
+
+.etiket-onizleme { display: grid; place-items: center; padding: 18px; border: 1px dashed var(--cizgi); border-radius: 12px; background: var(--yuzey-2); }
+.etiket-onizleme .etiket { width: 62mm; height: 33mm; border: 1px solid var(--cizgi); border-radius: 6px; background: #ffffff; color: #13212a; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
+
+.etiket {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto auto;
+  overflow: hidden;
+  padding: 2.6mm 3.2mm 2.2mm;
+  font-family: var(--font);
+  line-height: 1.15;
+}
+.et-marka { overflow: hidden; color: #3f4d56; font-size: 7.5pt; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.et-ad { overflow: hidden; font-size: 10pt; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; font-stretch: 106%; }
+.et-barkod { position: relative; min-height: 7mm; margin: 1.2mm 0 0.6mm; }
+.et-barkod .barkod { position: absolute; inset: 0; display: block; width: 100%; height: 100%; color: #000000; }
+.et-kod { color: #13212a; font-size: 7.5pt; font-variant-numeric: tabular-nums; letter-spacing: 0.12em; text-align: center; }
+.et-kod.yok { align-self: center; color: #56636b; letter-spacing: 0; }
+.et-alt { display: flex; justify-content: space-between; gap: 2mm; margin-top: 0.8mm; padding-top: 0.8mm; border-top: 0.2mm solid #c9d2d0; font-size: 7pt; }
+.et-alt span { overflow: hidden; color: #3f4d56; text-overflow: ellipsis; white-space: nowrap; }
+.et-alt b { flex: none; font-size: 9pt; font-weight: 750; }
+
+.etiket-sayfasi { display: none; }
+
 /* Tablet ve dar dizüstü */
 @media (max-width: 1240px) {
   .yigin.sarar th, .yigin.sarar td { white-space: normal; }
@@ -2157,6 +2262,11 @@ table .urun-hucre .metin { flex: none; }
   th, td { padding: 7px 10px; }
   a { color: inherit; text-decoration: none; }
   .goz::after { animation: none; }
+
+  /* Etiket yazdırırken sadece etiketler basılır: 3 x 8, her biri 62 x 33 mm, kesme çizgili */
+  html.etiket-modu body > *:not(.etiket-sayfasi) { display: none !important; }
+  html.etiket-modu .etiket-sayfasi { display: grid !important; grid-template-columns: repeat(3, 62mm); grid-auto-rows: 33mm; justify-content: center; }
+  html.etiket-modu .etiket { border: 0.2mm dashed #b8c2c0; break-inside: avoid; }
 }
 
 @media (prefers-reduced-motion: reduce) {

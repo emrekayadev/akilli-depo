@@ -228,7 +228,6 @@ async function siparisDurumunuDegistir(s, a) {
       return;
     }
     d.close();
-    bildir(a.bildirim);
-    veriDegisti();
+    kayitYapildi(a.bildirim, 'siparis');
   });
 }
