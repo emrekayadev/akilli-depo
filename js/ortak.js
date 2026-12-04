@@ -213,7 +213,7 @@ function canliBaglan() {
     canliKanal
       .on('broadcast', { event: 'kayit' }, function (m) {
         const p = (m && m.payload) || {};
-        if (p.ekran === EKRAN_KIMLIGI) return;
+        if (p.ekran === EKRAN_KIMLIGI || document.getElementById('giris-ekrani')) return;   // giriş ekranındayken sessiz
         bildir((CANLI_MESAJ[p.tur] || 'Başka bir ekranda veriler değişti') + ', sayfa güncellendi.');
         veriDegisti();
       })
