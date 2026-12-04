@@ -75,7 +75,7 @@ const LOGO =
   '<svg viewBox="0 0 32 32" aria-hidden="true">' +
     '<rect x="2" y="15.5" width="13" height="13" rx="2.5" fill="#f0b429"/>' +
     '<rect x="17" y="15.5" width="13" height="13" rx="2.5" fill="#46bac5"/>' +
-    '<rect x="9.5" y="2.5" width="13" height="11.5" rx="2.5" fill="#ffffff"/>' +
+    '<rect class="logo-ust" x="9.5" y="2.5" width="13" height="11.5" rx="2.5" fill="#ffffff"/>' +
   '</svg>';
 
 // ---------- Supabase bağlantısı ----------
@@ -355,6 +355,9 @@ function aktifTema() {
 function temaDugmesiniGuncelle() {
   const koyu = aktifTema() === 'koyu';
   document.getElementById('tema-dugme').innerHTML = ikon(koyu ? 'gunes' : 'ay') + '<span>' + (koyu ? 'Açık temaya geç' : 'Koyu temaya geç') + '</span>';
+  // Tarayıcının üst çubuğu (Safari, telefon) seçilen temanın zemin rengini alsın
+  const zemin = getComputedStyle(document.documentElement).getPropertyValue('--zemin').trim();
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', zemin));
 }
 
 // ---------- Veri çekme ----------
